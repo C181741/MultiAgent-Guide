@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from struct import pack, unpack
 from uuid import uuid4
 
+from pydantic import ValidationError
+
 from internal.protocol import (
     MAX_PAYLOAD_SIZE,
     PROTOCOL_VERSION,
@@ -29,6 +31,31 @@ def make_message(**payload: object) -> Message:
         timestamp=datetime(2026, 12, 14, tzinfo=timezone.utc),
         payload=payload,
     )
+
+
+class MessageContractTests(unittest.TestCase):
+    def test_normalizes_timestamp_and_defaults_optional_ids_to_null(self):
+        data = make_message(name="仓库分析").model_dump(mode="json", exclude={"run_id", "task_id"})
+        data["timestamp"] = "2026-12-14T08:00:00+08:00"
+
+        message = Message.model_validate(data)
+
+        self.assertEqual(message.timestamp, datetime(2026, 12, 14, tzinfo=timezone.utc))
+        self.assertIs(message.timestamp.tzinfo, timezone.utc)
+        self.assertIsNone(message.run_id)
+        self.assertIsNone(message.task_id)
+        self.assertEqual(json.loads(encode_json(message))["timestamp"], "2026-12-14T00:00:00Z")
+
+    def test_rejects_invalid_uuid_naive_datetime_and_non_object_payload(self):
+        data = make_message().model_dump(mode="json")
+        for field, value in (
+            ("message_id", "not-a-uuid"),
+            ("timestamp", "2026-12-14T00:00:00"),
+            ("payload", ["not an object"]),
+        ):
+            with self.subTest(field=field), self.assertRaises(ValidationError) as failure:
+                Message.model_validate(data | {field: value})
+            self.assertEqual(failure.exception.errors()[0]["loc"], (field,))
 
 
 class MessageCodecTests(unittest.TestCase):

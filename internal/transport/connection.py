@@ -4,6 +4,7 @@ import asyncio
 import logging
 from collections.abc import Coroutine
 from typing import Any
+from uuid import uuid4
 
 from .interface import TransportConnectionError
 
@@ -22,6 +23,7 @@ class Connection:
     ) -> None:
         self.reader = reader
         self.peer_id = peer_id
+        self.connection_id = uuid4()
         self._writer = writer
         self._io_timeout = io_timeout
         self._send_lock = asyncio.Lock()

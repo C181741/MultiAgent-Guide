@@ -16,15 +16,9 @@ from internal.protocol import (
 )
 
 from .connection import Connection
-from .interface import MessageHandler, TransportConnectionError
+from .interface import MessageHandler, MessageRejected, TransportConnectionError
 
 logger = logging.getLogger(__name__)
-
-
-class MessageRejected(Exception):
-    def __init__(self, code: str, detail: str) -> None:
-        super().__init__(detail)
-        self.code = code
 
 
 class TCPTransport:
@@ -103,6 +97,8 @@ class TCPTransport:
 
         try:
             await handler(message)
+        except MessageRejected:
+            raise
         except Exception as exc:
             logger.error("Handler for %s failed (%s)", message_type, type(exc).__name__)
             raise MessageRejected("HANDLER_FAILED", "Message handler failed") from exc

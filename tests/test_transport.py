@@ -2,6 +2,7 @@ import asyncio
 import unittest
 from datetime import datetime, timezone
 from struct import pack
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 from internal.protocol import (
@@ -90,6 +91,57 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         ]
         await asyncio.gather(client_a.send(responses[0]), client_b.send(responses[1]))
         self.assertCountEqual([await asyncio.wait_for(results.get(), 2) for _ in responses], responses)
+
+    async def test_blocked_handler_preserves_socket_order_without_blocking_other_connections(self):
+        first = make_message("agent-a", "coordinator", MessageType.TASK_RESULT, task_id="a-1")
+        second = make_message("agent-a", "coordinator", MessageType.TASK_RESULT, task_id="a-2")
+        other = make_message("agent-b", "coordinator", MessageType.TASK_RESULT, task_id="b-1")
+        first_started = asyncio.Event()
+        release_first = asyncio.Event()
+        handled: asyncio.Queue[Message] = asyncio.Queue()
+
+        async def handle(message: Message) -> None:
+            if message.task_id == first.task_id:
+                first_started.set()
+                await release_first.wait()
+            await handled.put(message)
+
+        self.server.register_handler(MessageType.TASK_RESULT, handle)
+        async with asyncio.timeout(5):
+            (client_a, inbox_a), (client_b, inbox_b) = await asyncio.gather(
+                self.client("agent-a"), self.client("agent-b"),
+            )
+            for inbox in (inbox_a, inbox_b):
+                self.assertEqual((await inbox.get()).type, MessageType.REGISTER_ACK)
+
+            await client_a.send(first)
+            await first_started.wait()
+            await asyncio.gather(client_a.send(second), client_b.send(other))
+            self.assertEqual(await handled.get(), other)
+            self.assertTrue(handled.empty())
+
+            release_first.set()
+            self.assertEqual(await handled.get(), first)
+            self.assertEqual(await handled.get(), second)
+
+    async def test_client_can_retry_after_a_refused_connection(self):
+        client = TCPClient(self.host, self.port, node_id="agent", connect_timeout=2)
+        self.addAsyncCleanup(client.close)
+        inbox: asyncio.Queue[Message] = asyncio.Queue()
+        client.register_handler(MessageType.REGISTER_ACK, inbox.put)
+
+        error = ConnectionRefusedError("connection refused")
+        with patch("internal.transport.client.asyncio.open_connection", new=AsyncMock(side_effect=error)):
+            with self.assertRaises(TransportConnectionError) as failure:
+                await client.start()
+        self.assertIs(failure.exception.__cause__, error)
+        self.assertFalse(client.connected)
+        self.assertEqual(self.server.connected_node_ids, set())
+
+        await client.start()
+        self.assertTrue(client.connected)
+        await client.send(self.register("agent"))
+        self.assertEqual((await asyncio.wait_for(inbox.get(), 2)).type, MessageType.REGISTER_ACK)
 
     async def test_duplicate_node_cannot_take_over_the_original_route(self):
         _, original = await self.client("agent")
