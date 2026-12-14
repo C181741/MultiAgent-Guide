@@ -1,0 +1,24 @@
+[project]
+requires-python = ">=3.12"
+
+dependencies = [
+    "pydantic>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+    "mypy",
+]
+
+asyncio
+socket
+struct
+json
+uuid
+datetime
+logging
+typing
+contextlib
