@@ -1,0 +1,36 @@
+{
+  "node_id": "agent-b",
+  "role": "B",
+  "name": "Installation & Dependencies Agent",
+  "description": "读取 README 安装说明与依赖清单，提取 Python 版本要求、依赖声明和安装命令；也可低成本提取最小示例",
+  "coordinator_host": "127.0.0.1",
+  "coordinator_port": 9000,
+  "send_capability_report": true,
+  "bids": {
+    "INSTALL_DEPENDENCIES": {
+      "capability_score": 95,
+      "quote": 20
+    },
+    "MINIMAL_EXAMPLE": {
+      "capability_score": 70,
+      "quote": 15
+    }
+  },
+  "github": {
+    "token_env": "GITHUB_TOKEN",
+    "max_files": 8,
+    "max_issues": 0,
+    "max_file_bytes": 20000,
+    "max_total_chars": 60000
+  },
+  "llm": {
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-chat",
+    "timeout_seconds": 60,
+    "max_retries": 1,
+    "output_attempts": 2,
+    "max_tokens": 2048,
+    "temperature": 0.0
+  }
+}

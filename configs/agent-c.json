@@ -1,0 +1,32 @@
+{
+  "node_id": "agent-c",
+  "role": "C",
+  "name": "Minimal Example Agent",
+  "description": "核对 README、examples 与项目入口，提取最小运行命令、最小输入和预期输出",
+  "coordinator_host": "127.0.0.1",
+  "coordinator_port": 9000,
+  "send_capability_report": true,
+  "bids": {
+    "MINIMAL_EXAMPLE": {
+      "capability_score": 95,
+      "quote": 45
+    }
+  },
+  "github": {
+    "token_env": "GITHUB_TOKEN",
+    "max_files": 10,
+    "max_issues": 0,
+    "max_file_bytes": 20000,
+    "max_total_chars": 60000
+  },
+  "llm": {
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-chat",
+    "timeout_seconds": 60,
+    "max_retries": 1,
+    "output_attempts": 2,
+    "max_tokens": 2048,
+    "temperature": 0.0
+  }
+}

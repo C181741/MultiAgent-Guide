@@ -1,0 +1,32 @@
+{
+  "node_id": "agent-d",
+  "role": "D",
+  "name": "Common Issues Agent",
+  "description": "查阅 FAQ、故障排查文档与少量相关公开 Issues，整理错误现象、适用条件和有来源的处理办法",
+  "coordinator_host": "127.0.0.1",
+  "coordinator_port": 9000,
+  "send_capability_report": true,
+  "bids": {
+    "COMMON_ISSUES": {
+      "capability_score": 90,
+      "quote": 20
+    }
+  },
+  "github": {
+    "token_env": "GITHUB_TOKEN",
+    "max_files": 5,
+    "max_issues": 5,
+    "max_file_bytes": 20000,
+    "max_total_chars": 60000
+  },
+  "llm": {
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-chat",
+    "timeout_seconds": 60,
+    "max_retries": 1,
+    "output_attempts": 2,
+    "max_tokens": 2048,
+    "temperature": 0.0
+  }
+}

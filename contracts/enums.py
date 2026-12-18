@@ -4,7 +4,12 @@ from enum import StrEnum
 
 
 class MessageType(StrEnum):
-    """Message types defined by protocol V1.0."""
+    """Message types defined by the original protocol and the bidding extension.
+
+    The message types below ``CAPABILITY_REPORT`` belong to the original static
+    capability model.  The four types after it implement the bid-based
+    scheduling flow used by the guide generator.
+    """
 
     REGISTER = "REGISTER"
     REGISTER_ACK = "REGISTER_ACK"
@@ -15,3 +20,9 @@ class MessageType(StrEnum):
     TASK_RESULT = "TASK_RESULT"
     ERROR = "ERROR"
     HEARTBEAT = "HEARTBEAT"
+
+    # Bidding extension (V1.1 draft).
+    TASK_ANNOUNCE = "TASK_ANNOUNCE"
+    BID = "BID"
+    ASSIGN = "ASSIGN"
+    RESULT = "RESULT"

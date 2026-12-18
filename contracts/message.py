@@ -16,6 +16,7 @@ class Message(BaseModel):
     receiver: str
     run_id: str | None = None
     task_id: str | None = None
+    subtask_id: str | None = None
     timestamp: datetime
     payload: dict
 
